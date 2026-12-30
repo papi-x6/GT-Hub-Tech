@@ -4,16 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TaskFlow - To-Do List App</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Auth0 SPA SDK -->
-    <script src="https://cdn.auth0.com/js/auth0-spa-js/2.0/auth0-spa-js.production.js"></script>
-    <style>
-        [x-cloak] { display: none !important; }
-        .strikethrough { text-decoration: line-through; opacity: 0.6; }
-    </style>
+    <link rel="stylesheet" href="/static/css/app.css">
+    <script src="/static/vendor/lucide.min.js" defer></script>
+    <script src="/static/vendor/auth0-spa-js.production.js" defer></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
 
@@ -43,7 +36,7 @@
                 <!-- Logged In View -->
                 <div id="logged-in-controls" class="hidden flex items-center gap-4">
                     <div class="flex items-center gap-2 text-sm font-medium text-slate-700">
-                        <img id="user-avatar" class="w-8 h-8 rounded-full border border-slate-300" src="https://via.placeholder.com/32" alt="Avatar">
+                        <img id="user-avatar" class="w-8 h-8 rounded-full border border-slate-300" src="/static/img/avatar-placeholder.svg" alt="Avatar">
                         <span id="user-name" class="hidden sm:inline">User</span>
                     </div>
                     <button onclick="logout()" class="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg transition">Log Out</button>
@@ -189,11 +182,6 @@
 
     <!-- Application JavaScript -->
     <script>
-        // Auth0 Configuration Settings
-        const AUTH0_DOMAIN = "YOUR_AUTH0_DOMAIN.auth0.com";
-        const AUTH0_CLIENT_ID = "YOUR_AUTH0_CLIENT_ID";
-        const AUTH0_AUDIENCE = "https://todo-api.example.com";
-
         let auth0Client = null;
         let currentUserToken = null;
         let userLists = [];
@@ -210,11 +198,22 @@
         // Auth0 Initialization & Session Handling
         async function initAuth0() {
             try {
+                const configResponse = await fetch('/api/config');
+                if (!configResponse.ok) {
+                    throw new Error(`Could not load app configuration (HTTP ${configResponse.status})`);
+                }
+                const authConfig = await configResponse.json();
+                if (!authConfig.auth0_domain || !authConfig.auth0_client_id || !authConfig.auth0_api_audience) {
+                    renderLoggedOut();
+                    showToast("Auth0 is not configured. Set the Auth0 environment variables to enable login.", "warning");
+                    return;
+                }
+
                 auth0Client = await auth0.createAuth0Client({
-                    domain: AUTH0_DOMAIN,
-                    clientId: AUTH0_CLIENT_ID,
+                    domain: authConfig.auth0_domain,
+                    clientId: authConfig.auth0_client_id,
                     authorizationParams: {
-                        audience: AUTH0_AUDIENCE,
+                        audience: authConfig.auth0_api_audience,
                         redirect_uri: window.location.origin
                     }
                 });
@@ -236,9 +235,9 @@
                     renderLoggedOut();
                 }
             } catch (err) {
-                console.warn("Auth0 init fallback mode:", err);
-                // Fallback for development/preview without live Auth0 credentials
+                console.error("Auth0 initialization failed:", err);
                 renderLoggedOut();
+                showToast(`Authentication setup failed: ${err.message}`, "error");
             } finally {
                 document.getElementById('auth-loading').classList.add('hidden');
             }
@@ -302,7 +301,7 @@
                 const errorData = await res.json().catch(() => ({ detail: 'An error occurred' }));
                 throw new Error(errorData.detail || `HTTP ${res.status}`);
             }
-            if (res.status === 240 || method === 'DELETE') return true;
+            if (res.status === 204 || method === 'DELETE') return true;
             return await res.json();
         }
 
