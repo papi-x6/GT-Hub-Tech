@@ -4,6 +4,11 @@ TaskFlow is a small multi-user to-do list web app. It serves a vanilla JavaScrip
 single-page frontend and a FastAPI JSON API from the same application. Auth0
 provides user sign-in and issues the access tokens verified by the API.
 
+## Live app
+
+Open TaskFlow at <https://gthub-tech.vercel.app/>. Sign up or log in to manage
+your personal lists and tasks.
+
 ## Stack
 
 - Python 3.11+
