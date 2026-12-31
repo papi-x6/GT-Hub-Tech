@@ -28,7 +28,7 @@ jobs:
       - run: npm run build
       - run: alembic upgrade head
       - run: alembic check
-      - run: pytest
+      - run: python -m pytest
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_VERCEL_DEPLOY == 'true'
